@@ -1,0 +1,79 @@
+# Great Expectations configuration
+# Defines datasources, validation operators, and data docs targets
+
+config_version: 2.0
+
+datasources:
+  pandas_s3:
+    class_name: PandasDatasource
+    module_name: great_expectations.datasource
+    data_asset_type:
+      class_name: PandasDataset
+    batch_kwargs_generators:
+      s3_generator:
+        class_name: S3GlobReaderBatchKwargsGenerator
+
+  snowflake_db:
+    class_name: SqlAlchemyDatasource
+    module_name: great_expectations.datasource
+    credentials:
+      drivername: snowflake
+      host: ${SNOWFLAKE_HOST}
+      username: ${SNOWFLAKE_USER}
+      password: ${SNOWFLAKE_PASSWORD}
+      database: ${SNOWFLAKE_DATABASE}
+      query:
+        schema: ${SNOWFLAKE_SCHEMA}
+        warehouse: ${SNOWFLAKE_WAREHOUSE}
+        role: ${SNOWFLAKE_ROLE}
+
+validation_operators:
+  action_list_operator:
+    class_name: ActionListValidationOperator
+    action_list:
+      - name: store_validation_result
+        action:
+          class_name: StoreValidationResultAction
+      - name: update_data_docs
+        action:
+          class_name: UpdateDataDocsAction
+
+  s3_action_list_operator:
+    class_name: ActionListValidationOperator
+    action_list:
+      - name: store_validation_result
+        action:
+          class_name: StoreValidationResultAction
+      - name: store_s3
+        action:
+          class_name: StoreValidationResultAction
+          target_store_name: s3_validation_store
+
+stores:
+  expectations_store:
+    class_name: ExpectationsStore
+    store_backend:
+      class_name: TupleFilesystemStoreBackend
+      base_directory: expectations/
+
+  validations_store:
+    class_name: ValidationsStore
+    store_backend:
+      class_name: TupleFilesystemStoreBackend
+      base_directory: uncommitted/validations/
+
+  s3_validation_store:
+    class_name: ValidationsStore
+    store_backend:
+      class_name: TupleS3StoreBackend
+      bucket: analytics-pipeline
+      prefix: great_expectations/validations/
+
+data_docs_sites:
+  local_site:
+    class_name: SiteBuilder
+    store_backend:
+      class_name: TupleFilesystemStoreBackend
+      base_directory: uncommitted/data_docs/local_site/
+    site_index_builder:
+      class_name: DefaultSiteIndexBuilder

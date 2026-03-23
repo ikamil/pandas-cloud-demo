@@ -1,0 +1,57 @@
+# Data Vault 2.0 Configuration: Display Advertising Platform
+#
+# Defines the mapping from source CSV columns to Data Vault entities:
+#   - Hubs: core business entities (category, creative, platform)
+#   - Links: relationships between hubs
+#   - Satellites: time-variant descriptive and metric data
+#
+# Column references use $N notation (position in the CSV file).
+# Constants are injected as literal values in every row.
+
+constants:
+  platform: "display_platform"
+  channel: "display"
+  data_type: "actualized"
+  media_category: "digital"
+  country_code: "US"
+  currency_code: "USD"
+  market: "national"
+
+hub:
+  h_category:
+    business_key: $4          # category name
+    hash_key: "MD5($4)"
+    description: "Product category or brand entity"
+
+  h_creative:
+    business_key: $5          # campaign/creative name
+    hash_key: "MD5($5)"
+    description: "Creative or campaign entity"
+
+  h_platform:
+    business_key: "'display_platform'"
+    hash_key: "MD5('display_platform')"
+    description: "Advertising platform entity"
+
+link:
+  nhl_platform_category_occurrence:
+    hub_refs:
+      - h_category
+      - h_creative
+      - h_platform
+    hash_key: "MD5(CONCAT_WS('|', $4, $5, 'display_platform'))"
+    description: "Links a category-creative-platform combination"
+
+satellite:
+  lsat_occurrence:
+    parent_link: nhl_platform_category_occurrence
+    measures:
+      impressions: $7
+      spend: $8
+      clicks: $9
+    descriptors:
+      week: $1
+      region_code: $2
+      category_code: $3
+    load_date: CURRENT_TIMESTAMP()
+    record_source: "'s3://analytics-pipeline/display_platform/'"

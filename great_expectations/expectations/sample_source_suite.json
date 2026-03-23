@@ -1,0 +1,91 @@
+{
+  "expectation_suite_name": "media_report_source_validation",
+  "meta": {
+    "great_expectations_version": "0.12.2",
+    "description": "Validates source media report files before ETL processing"
+  },
+  "expectations": [
+    {
+      "expectation_type": "expect_table_row_count_to_be_between",
+      "kwargs": {
+        "min_value": 1,
+        "max_value": 10000000
+      },
+      "meta": {
+        "notes": "Ensure file is not empty and not unreasonably large"
+      }
+    },
+    {
+      "expectation_type": "expect_table_columns_to_match_ordered_list",
+      "kwargs": {
+        "column_list": [
+          "week",
+          "category",
+          "campaign",
+          "region_code",
+          "impressions",
+          "spend"
+        ]
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "week"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "category"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_match_strftime_format",
+      "kwargs": {
+        "column": "week",
+        "strftime_format": "%Y-%m-%d"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_between",
+      "kwargs": {
+        "column": "impressions",
+        "min_value": 0,
+        "max_value": 1000000000
+      },
+      "meta": {
+        "notes": "Impressions must be non-negative and within reasonable range"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_between",
+      "kwargs": {
+        "column": "spend",
+        "min_value": 0,
+        "max_value": 100000000
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_of_type",
+      "kwargs": {
+        "column": "region_code",
+        "type_": "int"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_in_set",
+      "kwargs": {
+        "column": "region_code",
+        "value_set": [0],
+        "mostly": 0.0
+      },
+      "meta": {
+        "notes": "region_code=0 means national level; any value is valid"
+      }
+    }
+  ],
+  "data_asset_type": {
+    "class_name": "PandasDataset"
+  }
+}

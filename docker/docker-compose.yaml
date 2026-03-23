@@ -1,0 +1,69 @@
+# Local development environment for the analytics data pipeline.
+#
+# Services:
+#   - PostgreSQL: Airflow metadata database
+#   - S3 Mock (s3rver): Local S3-compatible storage
+#   - Airflow Webserver: DAG management UI (port 8080)
+#   - Airflow Scheduler: Task execution engine
+#
+# Usage:
+#   docker-compose up -d
+#   Open http://localhost:8080 for Airflow UI
+
+version: "3.7"
+
+x-airflow-common: &airflow-common
+  build:
+    context: ..
+    dockerfile: docker/Dockerfile
+  environment:
+    - AIRFLOW__CORE__SQL_ALCHEMY_CONN=postgresql+psycopg2://airflow:airflow@postgres:5432/airflow
+    - AIRFLOW__CORE__FERNET_KEY=SAMPLE_FERNET_KEY_REPLACE_IN_PRODUCTION
+    - AIRFLOW__CORE__EXECUTOR=LocalExecutor
+    - AIRFLOW__CORE__LOAD_EXAMPLES=False
+    - AIRFLOW__CORE__DAGS_FOLDER=/opt/airflow/dags
+    - AWS_DEFAULT_REGION=us-east-1
+    - ENVIRONMENT=dev
+  volumes:
+    - ../dags:/opt/airflow/dags
+    - ../pipeline:/opt/airflow/pipeline
+    - ../great_expectations:/opt/airflow/great_expectations
+    - ../data_vault_config:/opt/airflow/data_vault_config
+    - ../data:/opt/airflow/data
+    - airflow-logs:/opt/airflow/logs
+  depends_on:
+    - postgres
+    - s3mock
+
+services:
+  postgres:
+    image: postgres:11
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  s3mock:
+    image: adobe/s3mock:latest
+    ports:
+      - "9090:9090"
+    environment:
+      - initialBuckets=analytics-data-lake,analytics-pipeline
+
+  webserver:
+    <<: *airflow-common
+    command: webserver
+    ports:
+      - "8080:8080"
+
+  scheduler:
+    <<: *airflow-common
+    command: scheduler
+
+volumes:
+  postgres-data:
+  airflow-logs:
